@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 /* VOICE work: a reference tool for researchers and PPG coordinators
    IDEA a printed scientific register of journals, stratified like the CAPES Quadro 1
@@ -85,7 +86,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   <div class="top">
     <div>
       <h1>Periódicos da Área 27</h1>
-      <p class="lede">Classificação de revistas pela <a href="#regras">ficha</a> de Administração Pública e de Empresas, Ciências Contábeis e Turismo (CAPES, quadriênio 2025–2028), sempre pela melhor posição entre as bases da ficha. Nesta versão pública, JCR e ABS entram só se você importar os dados. A coluna PPGA indica as revistas aptas pela regra do PPGA Afya Unigranrio.</p>
+      <p class="lede">Classificação de revistas pela <a href="#regras">ficha</a> de Administração Pública e de Empresas, Ciências Contábeis e Turismo (CAPES, quadriênio 2025–2028), sempre pela melhor posição entre ABDC, ABS, JCR, SJR e SPELL. A coluna PPGA indica as revistas aptas pela regra do PPGA Afya Unigranrio.</p>
     </div>
     <div class="pts" aria-label="Pontos por estrato"><div><b>8</b>MB</div><div><b>4</b>B</div><div><b>2</b>R</div><div><b>1</b>F</div></div>
   </div>
@@ -101,7 +102,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
     <label class="f" for="area">Área do periódico<select id="area"></select></label>
     <label class="f" for="pais">Nacionalidade da revista<select id="pais"></select></label>
     <label class="f" for="fonte">Presente na base<select id="fonte">
-      <option value="">Todas as bases</option><option value="abdc">ABDC</option><option value="sjr">SJR</option><option value="spell">SPELL</option><option value="scielo">SciELO Brasil</option></select></label>
+      <option value="">Todas as bases</option><option value="abdc">ABDC</option><option value="abs">ABS (AJG)</option><option value="jcr">JCR</option><option value="sjr">SJR</option><option value="spell">SPELL</option><option value="scielo">SciELO Brasil</option></select></label>
   </div>
   <div class="chips" id="natChips">
     <button class="chip" data-nat="" aria-pressed="true">Todas</button>
@@ -111,7 +112,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   </div>
 
   <div class="scroll"><table class="stack" id="tbl">
-    <thead><tr><th data-k="t">Periódico</th><th data-k="pais">País</th><th data-k="lv">CAPES</th><th data-k="pg">PPGA</th><th data-k="a">ABDC</th><th data-k="sjr">SJR</th><th data-k="sp">SPELL</th><th>SciELO</th></tr></thead>
+    <thead><tr><th data-k="t">Periódico</th><th data-k="pais">País</th><th data-k="lv">CAPES</th><th data-k="pg">PPGA</th><th data-k="a">ABDC</th><th data-k="abs">ABS</th><th data-k="jcr">JCR</th><th data-k="sjr">SJR</th><th data-k="sp">SPELL</th><th>SciELO</th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
   <button class="btn g more" id="more" hidden>Mostrar mais</button>
@@ -119,7 +120,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 
 <section class="band" style="background:var(--soft);border-top:1px solid var(--rule)"><div class="wrap">
   <h2>Bases de dados</h2>
-  <p class="lede" style="margin-bottom:16px">Esta versão pública traz ABDC 2025, SJR 2025, SPELL e SciELO Brasil. JCR e ABS não são incluídos porque os termos de uso dessas bases não permitem redistribuir os dados: quem tem acesso pode importá-los aqui (CSV, XLSX ou texto colado) e eles passam a valer na classificação, guardados só neste navegador. Do SJR entram todas as revistas das áreas Business, Economics, Decision Sciences e Social Sciences, além das que já estão nas outras listas.</p>
+  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Para atualizar alguma, baixe a planilha nova no site da base e importe aqui (CSV, XLSX ou texto colado); a importação fica guardada neste navegador e substitui a versão embutida. Do SJR entram todas as revistas das áreas Business, Economics, Decision Sciences e Social Sciences, além das que já estão nas outras listas.</p>
   <div class="srcs" id="srcs"></div>
 </div></section>
 
@@ -150,7 +151,6 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   </div>
   <div>
     <h2>Como o sistema aplica</h2>
-    <p><b>Versão pública:</b> sem JCR e ABS importados, o conceito pode ficar abaixo do conceito oficial para revistas cuja melhor posição vem dessas bases.</p>
     <p>Vale a melhor posição do periódico entre as listas. Para JCR e SJR usa-se o melhor quartil entre as categorias.</p>
     <p>SPELL: os estratos são calculados pelo Impacto 5 anos sem autocitação, o mesmo indicador que o SPELL usa no seu ranking e nos quartis (decil superior, 30% seguintes, 30% seguintes; os 30% finais não pontuam). O decil superior só vira B se a revista estiver no SciELO Brasil; sem SciELO, fica R. Estar no SciELO sobe a classificação via SPELL em um nível, limitado a B.</p>
     <p><b>Indicador PPGA Afya Unigranrio:</b> o programa aceita revistas da lista SPELL que estejam no Q1 do SPELL e no SciELO Brasil (equivalentes ao conceito B). O sistema adota sempre a leitura mais benéfica: é apta a revista que atende essa regra <i>ou</i> que tenha B ou MB pela ficha da CAPES em qualquer base. No Q1 do SPELL, empates e arredondamento contam a favor da revista (as primeiras ⌈n/4⌉ posições).</p>
@@ -176,8 +176,8 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 const L={4:'MB',3:'B',2:'R',1:'F',0:'Sem estrato'},COL={4:'var(--mb)',3:'var(--b)',2:'var(--r)',1:'var(--f)',0:'var(--n)'};
 const SRC={
  sjr:{n:'SJR (Scopus)',emb:'SJR 2025, arquivo do SCImago',url:'https://www.scimagojr.com/journalrank.php',help:'No SCImago, clique em “Download data” e importe o CSV. Colunas usadas: Title, Issn, SJR Best Quartile, Country.',f:['título','issn','quartil','país','áreas']},
- jcr:{n:'JCR (Web of Science)',url:'https://jcr.clarivate.com/',help:'Acesso via Portal de Periódicos CAPES. Exporte a lista de revistas (CSV/XLSX) com a coluna JIF Quartile.',f:['título','issn','eissn','quartil','país']},
- abs:{n:'ABS (AJG 2024)',url:'https://charteredabs.org/academic-journal-guide/',help:'Exige cadastro gratuito na Chartered ABS. Importe a planilha do AJG com a coluna de nota (1, 2, 3, 4, 4*).',f:['título','issn','nota']},
+ jcr:{n:'JCR (Web of Science)',emb:'JCR 2025: Management, Business, Business Finance, Economics, Public Administration, Hospitality/Tourism e Sociology',url:'https://jcr.clarivate.com/',help:'Acesso via Portal de Periódicos CAPES. Exporte a lista de revistas (CSV/XLSX) com a coluna JIF Quartile.',f:['título','issn','eissn','quartil','país']},
+ abs:{n:'ABS (AJG 2024)',emb:'AJG 2024, Chartered ABS',url:'https://charteredabs.org/academic-journal-guide/',help:'Exige cadastro gratuito na Chartered ABS. Importe a planilha do AJG com a coluna de nota (1, 2, 3, 4, 4*).',f:['título','issn','nota']},
  spell:{n:'SPELL',emb:'planilha de impacto do SPELL, Impacto 5 anos sem autocitação',url:'https://www.spell.org.br/',help:'Copie a tabela de fator de impacto dos periódicos (Indicadores) e cole aqui, ou importe um CSV com título/ISSN e fator de impacto.',f:['título','issn','fator de impacto']}};
 const guess={'título':/^(journal.?)?(title|name|t[ií]tulo|peri[oó]dico)|journal$/i,'issn':/^issn$|print.?issn|^issn/i,'eissn':/e-?issn|online/i,'quartil':/quartil|quartile/i,'país':/country|pa[ií]s/i,'áreas':/^areas?$|categor/i,'nota':/ajg|rating|abs|nota/i,'fator de impacto':/fator|impact|fi\b|jci/i};
 const norm=s=>String(s||'').toUpperCase().replace(/[^0-9X]/g,'');
@@ -194,6 +194,11 @@ const db={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('a27',1);
  async get(){try{const d=await this.open();return await new Promise(r=>{const o={};const c=d.transaction('imp').objectStore('imp').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else r(o)};c.onerror=()=>r(o)})}catch(e){return{}}},
  async put(k,v){try{const d=await this.open();const s=d.transaction('imp','readwrite').objectStore('imp');v?s.put(v,k):s.delete(k)}catch(e){}}};
 
+async function carregarBase(){
+  try{const r=await fetch('journals.json');if(r.ok)return await r.json()}catch(e){}
+  const z=await fetch('periodicosadm-publico.zip');if(!z.ok)throw new Error('zip');
+  const zip=await JSZip.loadAsync(await z.arrayBuffer());
+  return JSON.parse(await zip.file('journals.json').async('string'))}
 function spellTiers(rows){const s=rows.filter(r=>r.v!=null&&!isNaN(r.v)).sort((a,b)=>b.v-a.v),n=s.length;s.forEach((r,i)=>{const p=(i+1)/n;r.tier=p<=.1?1:p<=.4?2:p<=.7?3:0});return rows}
 function build(){
   const idx=new Map(),ti=new Map();
@@ -241,7 +246,7 @@ function render(){
   const val=r=>k==='pg'?r.pg*10+r.lv:k==='sp'?(r.spv??-1):k==='abs'?(parseFloat(r.abs)||-1):k==='jcr'||k==='sjr'?(r[k]?5-+r[k].slice(1):-1):k==='a'?({'A*':4,A:3,B:2,C:1}[r.a]||0):r[k]??'';
   rows=rows.slice().sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'pt'))*d||a.t.localeCompare(b.t,'pt')});
   document.getElementById('count').textContent=rows.length.toLocaleString('pt-BR')+' periódicos · '+rows.filter(r=>r.pg).length.toLocaleString('pt-BR')+' aptos PPGA';
-  document.getElementById('rows').innerHTML=rows.slice(0,st.lim).map(r=>`<tr><td class="t" data-l="">${esc(r.t)}<small>${esc(r.i.join(' · '))}${r.p?' · '+esc(r.p):''}</small><span class="ar">${esc(r.ar.map(a=>AREAS[a]).join(' · '))}</span></td><td data-l="País">${esc(r.pais)}</td><td data-l="Classificação"><span class="cls${r.lv?'':' n'}" style="background:${COL[r.lv]}">${L[r.lv]==='Sem estrato'?'—':L[r.lv]}</span>${r.why?`<div class="why">${esc(r.why)}</div>`:''}</td><td data-l="PPGA"><span class="ppga${r.pg?' ok':''}">${r.pg?'Apta':'Não apta'}</span>${r.pgw?`<div class="why">${esc(r.pgw)}</div>`:''}</td><td data-l="ABDC">${esc(r.a||'—')}</td><td data-l="SJR">${esc(r.sjr||'—')}</td><td data-l="SPELL" class="num">${r.spv!=null?esc(r.spv.toLocaleString('pt-BR',{maximumFractionDigits:3}))+`<div class="why">Q${r.spq} · ${['fora dos estratos','10% sup.','30% seg.','30% seg.'][r.spt||0]}</div>`:'—'}</td><td data-l="SciELO">${r.s?'Sim':'—'}</td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px 8px;color:var(--mut)">Nenhum periódico com esses filtros.</td></tr>';
+  document.getElementById('rows').innerHTML=rows.slice(0,st.lim).map(r=>`<tr><td class="t" data-l="">${esc(r.t)}<small>${esc(r.i.join(' · '))}${r.p?' · '+esc(r.p):''}</small><span class="ar">${esc(r.ar.map(a=>AREAS[a]).join(' · '))}</span></td><td data-l="País">${esc(r.pais)}</td><td data-l="Classificação"><span class="cls${r.lv?'':' n'}" style="background:${COL[r.lv]}">${L[r.lv]==='Sem estrato'?'—':L[r.lv]}</span>${r.why?`<div class="why">${esc(r.why)}</div>`:''}</td><td data-l="PPGA"><span class="ppga${r.pg?' ok':''}">${r.pg?'Apta':'Não apta'}</span>${r.pgw?`<div class="why">${esc(r.pgw)}</div>`:''}</td><td data-l="ABDC">${esc(r.a||'—')}</td><td data-l="ABS">${esc(r.abs??'—')}</td><td data-l="JCR">${esc(r.jcr||'—')}</td><td data-l="SJR">${esc(r.sjr||'—')}</td><td data-l="SPELL" class="num">${r.spv!=null?esc(r.spv.toLocaleString('pt-BR',{maximumFractionDigits:3}))+`<div class="why">Q${r.spq} · ${['fora dos estratos','10% sup.','30% seg.','30% seg.'][r.spt||0]}</div>`:'—'}</td><td data-l="SciELO">${r.s?'Sim':'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px 8px;color:var(--mut)">Nenhum periódico com esses filtros.</td></tr>';
   document.querySelectorAll('th[data-k]').forEach(th=>{const t=th.dataset.n||(th.dataset.n=th.textContent);th.textContent=t+(th.dataset.k===k?(d>0?' ↑':' ↓'):'')});
   const m=document.getElementById('more');m.hidden=rows.length<=st.lim;m.textContent='Mostrar mais ('+(rows.length-st.lim).toLocaleString('pt-BR')+' restantes)'}
 
@@ -294,7 +299,7 @@ document.querySelector('thead').onclick=e=>{const th=e.target.closest('th[data-k
 document.getElementById('more').onclick=()=>{st.lim+=200;render()};
 document.getElementById('srcs').onclick=e=>{const b=e.target.closest('[data-imp]');if(b)openImp(b.dataset.imp)};
 
-(async()=>{try{base=await (await fetch('journals.json')).json()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="8">Não foi possível carregar a base de periódicos.</td></tr>';return}
+(async()=>{try{base=await carregarBase()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="10">Não foi possível carregar a base de periódicos.</td></tr>';return}
   imp=await db.get();build()})();
 }
 </script>
