@@ -121,7 +121,6 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
     <label class="f" for="ppgaSel">Indicador PPGA Afya Unigranrio<select id="ppgaSel"><option value="">Todas as revistas</option><option value="1">Aptas pelo PPGA</option><option value="0">Não aptas pelo PPGA</option></select></label>
     <div class="f" id="areaBox"><span id="areaLbl">Área do periódico</span><details id="areaDd"><summary id="areaSum" aria-labelledby="areaLbl">Todas as áreas</summary><div class="dd"><div id="areaList" class="cklist"></div><div class="ddb"><button type="button" class="btn g" id="areaClr">Limpar</button><button type="button" class="btn" id="areaOk">OK</button></div></div></details></div>
     <label class="f" for="pais">Nacionalidade da revista<select id="pais"></select></label>
-    <label class="optout wide" for="outras"><input type="checkbox" id="outras"> Incluir revistas de outras áreas (fora de Administração e correlatas)</label>
     <label class="f" for="fonte">Presente na base<select id="fonte">
       <option value="">Todas as bases</option><option value="abdc">ABDC</option><option value="abs">ABS (AJG)</option><option value="jcr">JCR</option><option value="sjr">SJR</option><option value="spell">SPELL</option><option value="scielo">SciELO Brasil</option></select></label>
   </div>
@@ -144,7 +143,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 
 <section class="band" style="background:var(--soft);border-top:1px solid var(--rule)"><div class="wrap">
   <h2>Bases de dados</h2>
-  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Por padrão, só aparecem revistas de Administração e áreas correlatas (Estratégia, Contabilidade, Finanças, Economia, Administração Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação). Para ver as demais, marque “Incluir revistas de outras áreas” e clique em Seguir.</p>
+  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Por padrão, a consulta mostra revistas de todas as áreas. Use o filtro “Área do periódico” para restringir, por exemplo, a Administração e áreas correlatas, ou marque “Outras áreas” para ver as demais.</p>
   <div class="srcs" id="srcs"></div>
 </div></section>
 
@@ -214,7 +213,7 @@ let base=[],imp={},J=[],st={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],o
 const CORE=new Set(['adm','cont','fin','eco','pub','mkt','tur','rh','ino','ops','si']);
 const FK=['q','pais','nat','fonte','areas','pg','cls','outras'],cp=o=>JSON.parse(JSON.stringify(o));
 let pend={};FK.forEach(k=>pend[k]=cp(st[k]));
-const AREAS={adm:'Administração e Estratégia',cont:'Contabilidade',fin:'Finanças',eco:'Economia',pub:'Adm. Pública e Políticas',mkt:'Marketing',tur:'Turismo e Hospitalidade',rh:'Pessoas e Comportamento Org.',ino:'Inovação e Empreendedorismo',ops:'Operações e Pesquisa Operacional',si:'Sistemas de Informação',soc:'Ciências Sociais',out:'Outras áreas'};
+const AREAS={adm:'Administração e Estratégia',cont:'Contabilidade',fin:'Finanças',eco:'Economia',pub:'Adm. Pública e Políticas',mkt:'Marketing',tur:'Turismo e Hospitalidade',rh:'Pessoas e Comportamento Org.',ino:'Inovação e Empreendedorismo',ops:'Operações e Pesquisa Operacional',si:'Sistemas de Informação',out:'Outras áreas'};
 
 /* storage: IndexedDB, conveniência por navegador */
 const db={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('a27',1);q.onupgradeneeded=()=>q.result.createObjectStore('imp');q.onsuccess=()=>r(q.result);q.onerror=j}catch(e){j(e)}})},
@@ -255,13 +254,11 @@ function build(){
   sel.innerHTML='<option value="">Todos os países</option>'+Object.keys(cs).sort((a,b)=>cname(a).localeCompare(cname(b),'pt')).map(c=>`<option value="${esc(c||'_')}">${esc(cname(c))}</option>`).join('');
   sel.value=cur;renderSrc();render()}
 let CSX={};
-function areaList(){const as={};J.forEach(r=>{if(pend.outras||r.core)r.ar.forEach(a=>{if(pend.outras||CORE.has(a))as[a]=(as[a]||0)+1})});
-  if(!pend.outras)pend.areas=pend.areas.filter(a=>CORE.has(a));
+function areaList(){const as={};J.forEach(r=>r.ar.forEach(a=>as[a]=(as[a]||0)+1));
   document.getElementById('areaList').innerHTML=Object.keys(AREAS).filter(a=>as[a]).map(a=>`<label class="ck"><input type="checkbox" value="${a}"${pend.areas.includes(a)?' checked':''}>${esc(AREAS[a])}<small>${as[a].toLocaleString('pt-BR')}</small></label>`).join('');areaSum()}
 
 function filtered(){const q=tnorm(st.q),qi=norm(st.q);
   return J.filter(r=>{
-    if(!st.outras&&!r.core)return false;
     if(st.nat==='BR'&&r.c!=='BR')return false;if(st.nat==='X'&&(r.c==='BR'||!r.c))return false;
     if(st.pais&&(r.c||'_')!==st.pais)return false;
     if(st.areas.length&&!r.ar.some(a=>st.areas.includes(a)))return false;
@@ -325,12 +322,11 @@ function mark(){const d=dirty();document.getElementById('go').classList.toggle('
   document.querySelectorAll('#bar .seg').forEach(b=>{const l=+b.dataset.l,on=pend.cls.includes(l);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)})}
 function apply(){FK.forEach(k=>st[k]=cp(pend[k]));st.lim=100;areaSum();render();mark()}
 document.getElementById('go').onclick=apply;
-document.getElementById('clrAll').onclick=()=>{pend={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],outras:false};document.getElementById('outras').checked=false;areaList();['q','pais','fonte','ppgaSel'].forEach(i=>document.getElementById(i).value='');
+document.getElementById('clrAll').onclick=()=>{pend={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],outras:false};areaList();['q','pais','fonte','ppgaSel'].forEach(i=>document.getElementById(i).value='');
   document.querySelectorAll('#areaList input').forEach(x=>x.checked=false);document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.nat===''));apply()};
 document.getElementById('q').oninput=e=>{pend.q=e.target.value;mark()};
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};
 document.getElementById('pais').onchange=e=>{pend.pais=e.target.value;mark()};
-document.getElementById('outras').onchange=e=>{pend.outras=e.target.checked;areaList();mark()};
 document.getElementById('fonte').onchange=e=>{pend.fonte=e.target.value;mark()};
 function areaSum(){const n=pend.areas.length;document.getElementById('areaSum').textContent=!n?'Todas as áreas':n===1?AREAS[pend.areas[0]]:n+' áreas selecionadas'}
 document.getElementById('areaOk').onclick=()=>{pend.areas=[...document.querySelectorAll('#areaList input:checked')].map(x=>x.value);areaSum();document.getElementById('areaDd').open=false;mark()};

@@ -8,7 +8,7 @@ Sistema web estático para consultar a classificação de periódicos (MB, B, R,
 - Conceito CAPES pela melhor posição entre ABDC, ABS (AJG), JCR, SJR e SPELL, com o ajuste do SciELO Brasil.
 - Indicadores por revista: ABDC, ABS (AJG 2024), JCR (quartil JIF), SJR (melhor quartil), SPELL (impacto, quartil e faixa) e SciELO.
 - Indicador **PPGA Afya Unigranrio**: revista apta se tiver B ou MB pela CAPES ou estiver no Q1 do SPELL e no SciELO (leitura mais benéfica).
-- Escopo: por padrão, só revistas de Administração e áreas correlatas; a opção "Incluir revistas de outras áreas" mostra as demais (Estratégia, Contabilidade, Finanças, Economia, Adm. Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação).
+- Escopo: todas as áreas por padrão; o filtro de área permite restringir a Administração e correlatas ou ver "Outras áreas" (Estratégia, Contabilidade, Finanças, Economia, Adm. Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação).
 - Filtros: nacionalidade, área do periódico, base de origem, conceito CAPES e aptidão PPGA.
 - Texto literal das regras da ficha que baseiam os conceitos.
 
