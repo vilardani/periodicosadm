@@ -40,6 +40,24 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px}
 .filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
 .ppga{display:inline-block;padding:3px 8px;border-radius:3px;font-size:13px;font-weight:700;background:var(--soft);color:var(--mut);white-space:nowrap}
 .ppga.ok{background:#1d7a46;color:#fff}
+div.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px;position:relative}
+#areaDd summary{list-style:none;font:16px Literata,Georgia,serif;padding:9px 32px 9px 11px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+#areaDd summary::-webkit-details-marker{display:none}
+#areaDd summary::after{content:'▾';position:absolute;right:11px;top:9px;color:var(--mut)}
+#areaDd[open] summary{border-color:var(--pr)}
+.dd{position:absolute;z-index:5;right:0;min-width:min(320px,90vw);margin-top:4px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;box-shadow:0 8px 24px rgb(0 0 0/.12);padding:10px}
+.cklist{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto}
+.ck{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:4px;font-size:15px;color:var(--ink);cursor:pointer}
+.ck:hover{background:var(--soft)}.ck input{width:18px;height:18px;accent-color:var(--pr)}
+.ck small{margin-left:auto;color:var(--mut);font-size:13px}
+.ddb{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;border-top:1px solid var(--rule);padding-top:10px}
+.seg.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.seg.sel span::before{content:'✓ '}
+.btn.pulse{box-shadow:0 0 0 4px color-mix(in srgb,var(--pr) 30%,transparent)}
+.hint{font-size:13px;color:var(--cm);font-weight:600}
+.chips .btn{min-height:38px;padding:7px 16px}
+.optout{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer;align-self:end;padding:9px 0}
+.optout input{width:18px;height:18px;accent-color:var(--pr)}
 .ar{display:block;font-size:13px;color:var(--pr);font-weight:400}
 label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
 input[type=search],select,textarea{font:16px Literata,Georgia,serif;padding:9px 11px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
@@ -99,8 +117,9 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   <div class="filters">
     <label class="f wide" for="q">Buscar título, ISSN ou editora<input type="search" id="q" placeholder="Ex.: Revista de Administração, 0034-7590"></label>
     <label class="f" for="ppgaSel">Indicador PPGA Afya Unigranrio<select id="ppgaSel"><option value="">Todas as revistas</option><option value="1">Aptas pelo PPGA</option><option value="0">Não aptas pelo PPGA</option></select></label>
-    <label class="f" for="area">Área do periódico<select id="area"></select></label>
+    <div class="f" id="areaBox"><span id="areaLbl">Área do periódico</span><details id="areaDd"><summary id="areaSum" aria-labelledby="areaLbl">Todas as áreas</summary><div class="dd"><div id="areaList" class="cklist"></div><div class="ddb"><button type="button" class="btn g" id="areaClr">Limpar</button><button type="button" class="btn" id="areaOk">OK</button></div></div></details></div>
     <label class="f" for="pais">Nacionalidade da revista<select id="pais"></select></label>
+    <label class="optout wide" for="outras"><input type="checkbox" id="outras"> Incluir revistas de outras áreas (fora de Administração e correlatas)</label>
     <label class="f" for="fonte">Presente na base<select id="fonte">
       <option value="">Todas as bases</option><option value="abdc">ABDC</option><option value="abs">ABS (AJG)</option><option value="jcr">JCR</option><option value="sjr">SJR</option><option value="spell">SPELL</option><option value="scielo">SciELO Brasil</option></select></label>
   </div>
@@ -108,7 +127,10 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
     <button class="chip" data-nat="" aria-pressed="true">Todas</button>
     <button class="chip" data-nat="BR" aria-pressed="false">Nacionais (Brasil)</button>
     <button class="chip" data-nat="X" aria-pressed="false">Estrangeiras</button>
+    <span class="hint" id="goHint" hidden>Filtros alterados: clique em Seguir</span>
     <span class="count" id="count"></span>
+    <button class="btn g" id="clrAll" type="button">Limpar filtros</button>
+    <button class="btn" id="go" type="button">Seguir →</button>
   </div>
 
   <div class="scroll"><table class="stack" id="tbl">
@@ -120,7 +142,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 
 <section class="band" style="background:var(--soft);border-top:1px solid var(--rule)"><div class="wrap">
   <h2>Bases de dados</h2>
-  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Para atualizar alguma, baixe a planilha nova no site da base e importe aqui (CSV, XLSX ou texto colado); a importação fica guardada neste navegador e substitui a versão embutida. Do SJR entram todas as revistas das áreas Business, Economics, Decision Sciences e Social Sciences, além das que já estão nas outras listas.</p>
+  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Para atualizar alguma, baixe a planilha nova no site da base e importe aqui (CSV, XLSX ou texto colado); a importação fica guardada neste navegador e substitui a versão embutida. Por padrão, só aparecem revistas de Administração e áreas correlatas (Estratégia, Contabilidade, Finanças, Economia, Administração Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação). Para ver as demais, marque “Incluir revistas de outras áreas” e clique em Seguir.</p>
   <div class="srcs" id="srcs"></div>
 </div></section>
 
@@ -186,7 +208,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let dn;try{dn=new Intl.DisplayNames(['pt-BR'],{type:'region'})}catch(e){}
 const cname=c=>c?((dn&&dn.of(c))||c):'Não informado';
 const en2cc={};try{const de=new Intl.DisplayNames(['en'],{type:'region'});for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b);const n=de.of(c);if(n&&n!==c)en2cc[n.toLowerCase()]=c}Object.assign(en2cc,{'united states':'US','russian federation':'RU','south korea':'KR','iran':'IR','czech republic':'CZ','taiwan':'TW','hong kong':'HK','vietnam':'VN','turkey':'TR'})}catch(e){}
-let base=[],imp={},J=[],st={q:'',pais:'',nat:'',fonte:'',area:'',pg:'',cls:null,k:'lv',dir:-1,lim:100};
+let base=[],imp={},J=[],st={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],outras:false,k:'lv',dir:-1,lim:100};
+const CORE=new Set(['adm','cont','fin','eco','pub','mkt','tur','rh','ino','ops','si']);
+const FK=['q','pais','nat','fonte','areas','pg','cls','outras'],cp=o=>JSON.parse(JSON.stringify(o));
+let pend={};FK.forEach(k=>pend[k]=cp(st[k]));
 const AREAS={adm:'Administração e Estratégia',cont:'Contabilidade',fin:'Finanças',eco:'Economia',pub:'Adm. Pública e Políticas',mkt:'Marketing',tur:'Turismo e Hospitalidade',rh:'Pessoas e Comportamento Org.',ino:'Inovação e Empreendedorismo',ops:'Operações e Pesquisa Operacional',si:'Sistemas de Informação',soc:'Ciências Sociais',out:'Outras áreas'};
 
 /* storage: IndexedDB, conveniência por navegador */
@@ -220,29 +245,33 @@ function build(){
     if(r.sjr)add(5-+r.sjr.slice(1),'SJR '+r.sjr);
     if(r.spt){let lv=r.spt===1?(r.s?3:2):r.spt===2?2:1;if(r.s&&r.spt!==1)lv=Math.min(3,lv+1);add(lv,'SPELL '+['','10% sup.','30% seg.','30% seg.'][r.spt]+(r.s?' + SciELO':''))}
     m.sort((a,b)=>b[0]-a[0]);r.lv=m.length?m[0][0]:0;r.why=m.filter(x=>x[0]===r.lv).map(x=>x[1]).join(', ');
-    r.pais=cname(r.c);if(!r.ar)r.ar=['out'];
+    r.pais=cname(r.c);if(!r.ar)r.ar=['out'];r.core=r.ar.some(a=>CORE.has(a));
     const viaSp=r.spq===1&&!!r.s;r.pg=(r.lv>=3||viaSp)?1:0;r.pgw=r.lv>=3?'CAPES '+L[r.lv]:viaSp?'SPELL Q1 + SciELO':''}
-  const as={};J.forEach(r=>r.ar.forEach(a=>as[a]=(as[a]||0)+1));const asel=document.getElementById('area');
-  asel.innerHTML='<option value="">Todas as áreas</option>'+Object.keys(AREAS).filter(a=>as[a]).map(a=>`<option value="${a}">${esc(AREAS[a])} (${as[a].toLocaleString('pt-BR')})</option>`).join('');asel.value=st.area;
-  const cs={};J.forEach(r=>{cs[r.c||'']=(cs[r.c||'']||0)+1});
+  areaList();
+  const cs={};J.forEach(r=>{cs[r.c||'']=(cs[r.c||'']||0)+1});CSX=cs;
   const sel=document.getElementById('pais'),cur=st.pais;
-  sel.innerHTML='<option value="">Todos os países ('+J.length+')</option>'+Object.keys(cs).sort((a,b)=>cname(a).localeCompare(cname(b),'pt')).map(c=>`<option value="${esc(c||'_')}">${esc(cname(c))} (${cs[c]})</option>`).join('');
+  sel.innerHTML='<option value="">Todos os países</option>'+Object.keys(cs).sort((a,b)=>cname(a).localeCompare(cname(b),'pt')).map(c=>`<option value="${esc(c||'_')}">${esc(cname(c))}</option>`).join('');
   sel.value=cur;renderSrc();render()}
+let CSX={};
+function areaList(){const as={};J.forEach(r=>{if(pend.outras||r.core)r.ar.forEach(a=>{if(pend.outras||CORE.has(a))as[a]=(as[a]||0)+1})});
+  if(!pend.outras)pend.areas=pend.areas.filter(a=>CORE.has(a));
+  document.getElementById('areaList').innerHTML=Object.keys(AREAS).filter(a=>as[a]).map(a=>`<label class="ck"><input type="checkbox" value="${a}"${pend.areas.includes(a)?' checked':''}>${esc(AREAS[a])}<small>${as[a].toLocaleString('pt-BR')}</small></label>`).join('');areaSum()}
 
 function filtered(){const q=tnorm(st.q),qi=norm(st.q);
   return J.filter(r=>{
+    if(!st.outras&&!r.core)return false;
     if(st.nat==='BR'&&r.c!=='BR')return false;if(st.nat==='X'&&(r.c==='BR'||!r.c))return false;
     if(st.pais&&(r.c||'_')!==st.pais)return false;
-    if(st.area&&!r.ar.includes(st.area))return false;
+    if(st.areas.length&&!r.ar.some(a=>st.areas.includes(a)))return false;
     if(st.pg!==''&&r.pg!==+st.pg)return false;
     if(st.fonte){const f=st.fonte;if(f==='abdc'&&!r.a||f==='scielo'&&!r.s||f==='spell'&&r.spv==null||['abs','jcr','sjr'].includes(f)&&r[f]==null)return false}
     if(q&&!(tnorm(r.t).includes(q)||tnorm(r.p).includes(q)||(qi.length>=4&&/\d/.test(st.q)&&r.i.some(x=>norm(x).includes(qi)))))return false;
     return true})}
 function render(){
   const all=filtered(),cnt={4:0,3:0,2:0,1:0,0:0};all.forEach(r=>cnt[r.lv]++);
-  document.getElementById('bar').innerHTML=[4,3,2,1,0].map(l=>`<button class="seg${l?'':' n'}${st.cls!=null&&st.cls!==l?' off':''}" data-l="${l}" style="background:${COL[l]};flex-grow:${cnt[l]||0.0001}" aria-pressed="${st.cls===l}" title="${L[l]}: ${cnt[l]}"><span>${L[l]}${l?' · '+[0,1,2,4,8][l]+' pts':''}</span><b>${cnt[l].toLocaleString('pt-BR')}</b></button>`).join('');
-  document.getElementById('legend').textContent=st.cls==null?'Clique numa faixa para filtrar pela classificação.':'Filtrando por '+L[st.cls]+'. Clique de novo para limpar.';
-  let rows=st.cls==null?all:all.filter(r=>r.lv===st.cls);const k=st.k,d=st.dir;
+  document.getElementById('bar').innerHTML=[4,3,2,1,0].map(l=>`<button class="seg${l?'':' n'}${st.cls.length&&!st.cls.includes(l)?' off':''}${pend.cls.includes(l)?' sel':''}" data-l="${l}" style="background:${COL[l]};flex-grow:${cnt[l]||0.0001}" aria-pressed="${pend.cls.includes(l)}" title="${L[l]}: ${cnt[l]}"><span>${L[l]}${l?' · '+[0,1,2,4,8][l]+' pts':''}</span><b>${cnt[l].toLocaleString('pt-BR')}</b></button>`).join('');
+  document.getElementById('legend').textContent='Clique nas faixas para escolher uma ou mais classificações (ex.: MB + B) e depois em Seguir.'+(st.cls.length?' Mostrando: '+st.cls.slice().sort((a,b)=>b-a).map(l=>L[l]).join(' + ')+'.':'');
+  let rows=st.cls.length?all.filter(r=>st.cls.includes(r.lv)):all;const k=st.k,d=st.dir;
   const val=r=>k==='pg'?r.pg*10+r.lv:k==='sp'?(r.spv??-1):k==='abs'?(parseFloat(r.abs)||-1):k==='jcr'||k==='sjr'?(r[k]?5-+r[k].slice(1):-1):k==='a'?({'A*':4,A:3,B:2,C:1}[r.a]||0):r[k]??'';
   rows=rows.slice().sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'pt'))*d||a.t.localeCompare(b.t,'pt')});
   document.getElementById('count').textContent=rows.length.toLocaleString('pt-BR')+' periódicos · '+rows.filter(r=>r.pg).length.toLocaleString('pt-BR')+' aptos PPGA';
@@ -288,13 +317,25 @@ document.getElementById('apply').onclick=async()=>{const c={};document.querySele
 document.getElementById('clr').onclick=async()=>{delete imp[cur];await db.put(cur,null);dlg.close();build()};
 
 /* events */
-let tq;document.getElementById('q').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{st.q=e.target.value;st.lim=100;render()},150)};
-document.getElementById('pais').onchange=e=>{st.pais=e.target.value;st.lim=100;render()};
-document.getElementById('fonte').onchange=e=>{st.fonte=e.target.value;st.lim=100;render()};
-document.getElementById('area').onchange=e=>{st.area=e.target.value;st.lim=100;render()};
-document.getElementById('ppgaSel').onchange=e=>{st.pg=e.target.value;st.lim=100;render()};
-document.getElementById('natChips').onclick=e=>{const b=e.target.closest('[data-nat]');if(!b)return;st.nat=b.dataset.nat;st.lim=100;document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
-document.getElementById('bar').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const l=+b.dataset.l;st.cls=st.cls===l?null:l;st.lim=100;render()};
+function dirty(){return FK.some(k=>JSON.stringify(pend[k])!==JSON.stringify(st[k]))}
+function mark(){const d=dirty();document.getElementById('go').classList.toggle('pulse',d);document.getElementById('goHint').hidden=!d;
+  document.querySelectorAll('#bar .seg').forEach(b=>{const l=+b.dataset.l,on=pend.cls.includes(l);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)})}
+function apply(){FK.forEach(k=>st[k]=cp(pend[k]));st.lim=100;areaSum();render();mark()}
+document.getElementById('go').onclick=apply;
+document.getElementById('clrAll').onclick=()=>{pend={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],outras:false};document.getElementById('outras').checked=false;areaList();['q','pais','fonte','ppgaSel'].forEach(i=>document.getElementById(i).value='');
+  document.querySelectorAll('#areaList input').forEach(x=>x.checked=false);document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.nat===''));apply()};
+document.getElementById('q').oninput=e=>{pend.q=e.target.value;mark()};
+document.getElementById('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};
+document.getElementById('pais').onchange=e=>{pend.pais=e.target.value;mark()};
+document.getElementById('outras').onchange=e=>{pend.outras=e.target.checked;areaList();mark()};
+document.getElementById('fonte').onchange=e=>{pend.fonte=e.target.value;mark()};
+function areaSum(){const n=pend.areas.length;document.getElementById('areaSum').textContent=!n?'Todas as áreas':n===1?AREAS[pend.areas[0]]:n+' áreas selecionadas'}
+document.getElementById('areaOk').onclick=()=>{pend.areas=[...document.querySelectorAll('#areaList input:checked')].map(x=>x.value);areaSum();document.getElementById('areaDd').open=false;mark()};
+document.getElementById('areaClr').onclick=()=>{document.querySelectorAll('#areaList input').forEach(x=>x.checked=false);pend.areas=[];areaSum();document.getElementById('areaDd').open=false;mark()};
+document.addEventListener('click',e=>{const d=document.getElementById('areaDd');if(d.open&&!d.contains(e.target)){d.open=false;document.querySelectorAll('#areaList input').forEach(x=>x.checked=pend.areas.includes(x.value))}});
+document.getElementById('ppgaSel').onchange=e=>{pend.pg=e.target.value;mark()};
+document.getElementById('natChips').onclick=e=>{const b=e.target.closest('[data-nat]');if(!b)return;pend.nat=b.dataset.nat;document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x===b));mark()};
+document.getElementById('bar').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const l=+b.dataset.l;pend.cls=pend.cls.includes(l)?pend.cls.filter(x=>x!==l):[...pend.cls,l];mark()};
 document.querySelector('thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;st.dir=st.k===k?-st.dir:(k==='t'||k==='pais'?1:-1);st.k=k;render()};
 document.getElementById('more').onclick=()=>{st.lim+=200;render()};
 document.getElementById('srcs').onclick=e=>{const b=e.target.closest('[data-imp]');if(b)openImp(b.dataset.imp)};
