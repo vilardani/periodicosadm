@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Periódicos Área 27</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* VOICE work: a reference tool for researchers and PPG coordinators
+   IDEA a printed scientific register of journals, stratified like the CAPES Quadro 1
+   PICTURE the live stratification bar (MB/B/R/F/sem estrato) of the current filter, clickable
+   COLOUR white, ink #10131a, prussian #0b4f8a leads (MB/B), carmine #c1121f for R/F
+   TYPE Literata 600 display + Literata text
+   LAYOUT title + points at top, full-width stratification bar, filters row, table; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mut:light-dark(#5a6170,#9aa1ae);--rule:light-dark(#dfe2e8,#2a2f39);--soft:light-dark(#f4f6f9,#161a21);--pr:light-dark(#0b4f8a,#6aa8e6);--mb:light-dark(#0b4f8a,#3f86cf);--b:light-dark(#6f9fcf,#2f5e8e);--r:light-dark(#e58a90,#8e3a42);--f:light-dark(#c1121f,#d9414c);--n:light-dark(#d5d9e0,#323844);--cm:light-dark(#c1121f,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px}
+.lede{color:var(--mut);max-width:62ch;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.pts{display:flex;gap:18px;font-size:14px;color:var(--mut)}
+.pts b{display:block;font-size:28px;color:var(--ink);line-height:1;font-variant-numeric:tabular-nums}
+.strat{margin-top:22px}
+.bar{display:flex;height:74px;border-radius:3px;overflow:hidden;gap:2px}
+.seg{border:0;padding:8px 10px;text-align:left;color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:flex-grow .35s;min-width:34px;overflow:hidden}
+.seg span{font-size:13px;white-space:nowrap}.seg b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.seg.n{color:var(--ink)}.seg.off{opacity:.28}.seg:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-top:8px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.ppga{display:inline-block;padding:3px 8px;border-radius:3px;font-size:13px;font-weight:700;background:var(--soft);color:var(--mut);white-space:nowrap}
+.ppga.ok{background:#1d7a46;color:#fff}
+.ar{display:block;font-size:13px;color:var(--pr);font-weight:400}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+input[type=search],select,textarea{font:16px Literata,Georgia,serif;padding:9px 11px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center;font-size:14px}
+.chip{border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:#fff}
+.chip:hover{border-color:var(--pr)}
+.count{margin-left:auto;color:var(--mut)}
+.scroll{overflow-x:auto;margin-top:14px;border-top:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;padding:9px 8px;border-bottom:1px solid var(--rule);white-space:nowrap;cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--pr)}
+td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.t{font-weight:600}td.t small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cls{display:inline-block;min-width:44px;text-align:center;padding:3px 8px;border-radius:3px;font-weight:700;color:#fff;font-size:13px}
+.cls.n{color:var(--mut);background:var(--soft)!important;font-weight:400}
+.why{font-size:13px;color:var(--mut)}
+.more{display:block;margin:16px auto 0;padding:10px 22px}
+.btn{border:1px solid var(--pr);background:var(--pr);color:#fff;border-radius:4px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.btn.g{background:var(--bg);color:var(--pr)}
+.srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
+.src{border:1px solid var(--rule);border-radius:6px;padding:14px;background:var(--soft);display:flex;flex-direction:column;gap:6px;font-size:14px}
+.src h3{margin:0;font-size:17px}.st{font-size:13px}.st.ok{color:var(--pr)}.st.no{color:var(--cm)}
+.src .btn{align-self:flex-start;margin-top:auto}
+.rules{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;font-size:15px}
+.rules table{font-size:14px}.rules td,.rules th{cursor:default}
+dialog{border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);max-width:min(640px,92vw);width:100%;padding:22px}
+.quote{border-left:4px solid var(--pr);padding:4px 0 4px 18px;margin:0 0 14px;font-size:16px}
+.quote p{margin:0 0 10px}
+.src-note{font-size:13px;color:var(--mut)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px;margin:12px 0}
+.msg{font-size:14px;color:var(--mut);margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+@media(max-width:820px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .wide{grid-column:1/-1}}
+@media(max-width:520px){.filters{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.rules{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.seg span{display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:400}.stack td.t{display:block}.stack td.t::before{content:none}.count{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.seg{transition:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Periódicos da Área 27</h1>
+      <p class="lede">Classificação de revistas pela <a href="#regras">ficha</a> de Administração Pública e de Empresas, Ciências Contábeis e Turismo (CAPES, quadriênio 2025–2028), sempre pela melhor posição entre as bases da ficha. Nesta versão pública, JCR e ABS entram só se você importar os dados. A coluna PPGA indica as revistas aptas pela regra do PPGA Afya Unigranrio.</p>
+    </div>
+    <div class="pts" aria-label="Pontos por estrato"><div><b>8</b>MB</div><div><b>4</b>B</div><div><b>2</b>R</div><div><b>1</b>F</div></div>
+  </div>
+
+  <div class="strat">
+    <div class="bar" id="bar" role="group" aria-label="Distribuição por classificação; clique para filtrar"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="filters">
+    <label class="f wide" for="q">Buscar título, ISSN ou editora<input type="search" id="q" placeholder="Ex.: Revista de Administração, 0034-7590"></label>
+    <label class="f" for="ppgaSel">Indicador PPGA Afya Unigranrio<select id="ppgaSel"><option value="">Todas as revistas</option><option value="1">Aptas pelo PPGA</option><option value="0">Não aptas pelo PPGA</option></select></label>
+    <label class="f" for="area">Área do periódico<select id="area"></select></label>
+    <label class="f" for="pais">Nacionalidade da revista<select id="pais"></select></label>
+    <label class="f" for="fonte">Presente na base<select id="fonte">
+      <option value="">Todas as bases</option><option value="abdc">ABDC</option><option value="sjr">SJR</option><option value="spell">SPELL</option><option value="scielo">SciELO Brasil</option></select></label>
+  </div>
+  <div class="chips" id="natChips">
+    <button class="chip" data-nat="" aria-pressed="true">Todas</button>
+    <button class="chip" data-nat="BR" aria-pressed="false">Nacionais (Brasil)</button>
+    <button class="chip" data-nat="X" aria-pressed="false">Estrangeiras</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="scroll"><table class="stack" id="tbl">
+    <thead><tr><th data-k="t">Periódico</th><th data-k="pais">País</th><th data-k="lv">CAPES</th><th data-k="pg">PPGA</th><th data-k="a">ABDC</th><th data-k="sjr">SJR</th><th data-k="sp">SPELL</th><th>SciELO</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <button class="btn g more" id="more" hidden>Mostrar mais</button>
+</div></section>
+
+<section class="band" style="background:var(--soft);border-top:1px solid var(--rule)"><div class="wrap">
+  <h2>Bases de dados</h2>
+  <p class="lede" style="margin-bottom:16px">Esta versão pública traz ABDC 2025, SJR 2025, SPELL e SciELO Brasil. JCR e ABS não são incluídos porque os termos de uso dessas bases não permitem redistribuir os dados: quem tem acesso pode importá-los aqui (CSV, XLSX ou texto colado) e eles passam a valer na classificação, guardados só neste navegador. Do SJR entram todas as revistas das áreas Business, Economics, Decision Sciences e Social Sciences, além das que já estão nas outras listas.</p>
+  <div class="srcs" id="srcs"></div>
+</div></section>
+
+<section class="band" id="regras" style="border-top:2px solid var(--ink)"><div class="wrap">
+  <h2>Regras da CAPES que baseiam os conceitos</h2>
+  <p class="src-note" style="margin:0 0 16px">Texto da Ficha de Avaliação da Área 27 (Administração Pública e de Empresas, Ciências Contábeis e Turismo), quadriênio 2025–2028, divulgada pela CAPES em 23/05/2025. Trechos reproduzidos literalmente.</p>
+  <div class="quote">
+    <p>“Os artigos serão avaliados seguindo a metodologia nível 3, com classificação feita conforme o Quadro 1.”</p>
+    <p>“A classificação será feita a partir da utilização das Listas da Chartered Association of Business Schools (ABS) e da Australian Business Deans Council (ABDC), bem como das Bases indexadoras JCR da Clarivate, do SJR da Scopus, fator de impacto do SPELL e Scielo. Para isso, será considerada a melhor posição do periódico nas listas/bases. Por exemplo, um determinado periódico será MB, se estiver classificado como A ou A* na lista ABDC, ou tiver ABS de 2 para cima ou estiver no Q1 da Scopus ou da Web of Science. Será B, se estiver classificado como B na lista ABDC, ou tiver ABS 1, ou estiver no Q2 da Scopus ou da Web of Science ou estiver entre os 10% com maiores fatores de impacto no SPELL. Assim por diante.”</p>
+    <p>“Em relação aos artigos classificados por meio do Spell, para que sejam classificados como B, os periódicos terão que, além de estar no decil superior do SPELL, estar no Scielo Brasil. Ademais, a presença do periódico no Scielo Brasil gera o ajuste de um nível para cima, limitado ao conceito B.”</p>
+    <p>“Para o cálculo da produção bibliográfica, serão consideradas as seguintes equivalências de pontos: MB=8, B=4, R=2, F=1.”</p>
+    <p>“Atenção: A produção intelectual deve estar alinhada à área de concentração e à linha de pesquisa do Programa de Pós-Graduação. Produções não aderentes serão desconsideradas pela CAPES nos indicadores de avaliação.”</p>
+  </div>
+  <p class="src-note">Nota do Quadro 1: Q1 = 1º quartil; Q2 = 2º quartil; Q3 = 3º quartil; Q4 = 4º quartil. Na lista ABS, a estratificação é: ABS1, ABS2, ABS3, ABS4, ABS4*. Na lista ABDC, a estratificação é: C, B, A, A*.</p>
+</div></section>
+
+<section class="band"><div class="wrap rules">
+  <div>
+    <h2>Quadro 1 da ficha</h2>
+    <div class="scroll" style="border:0"><table>
+      <thead><tr><th>Classe</th><th>ABDC</th><th>ABS</th><th>JCR</th><th>SJR</th><th>SPELL</th></tr></thead>
+      <tbody>
+        <tr><td><b>MB</b></td><td>A e A*</td><td>≥ 2</td><td>Q1</td><td>Q1</td><td>—</td></tr>
+        <tr><td><b>B</b></td><td>B</td><td>1</td><td>Q2</td><td>Q2</td><td>10% superiores</td></tr>
+        <tr><td><b>R</b></td><td>C</td><td>—</td><td>Q3</td><td>Q3</td><td>30% seguintes</td></tr>
+        <tr><td><b>F</b></td><td>—</td><td>—</td><td>Q4</td><td>Q4</td><td>30% seguintes</td></tr>
+      </tbody></table></div>
+  </div>
+  <div>
+    <h2>Como o sistema aplica</h2>
+    <p><b>Versão pública:</b> sem JCR e ABS importados, o conceito pode ficar abaixo do conceito oficial para revistas cuja melhor posição vem dessas bases.</p>
+    <p>Vale a melhor posição do periódico entre as listas. Para JCR e SJR usa-se o melhor quartil entre as categorias.</p>
+    <p>SPELL: os estratos são calculados pelo Impacto 5 anos sem autocitação, o mesmo indicador que o SPELL usa no seu ranking e nos quartis (decil superior, 30% seguintes, 30% seguintes; os 30% finais não pontuam). O decil superior só vira B se a revista estiver no SciELO Brasil; sem SciELO, fica R. Estar no SciELO sobe a classificação via SPELL em um nível, limitado a B.</p>
+    <p><b>Indicador PPGA Afya Unigranrio:</b> o programa aceita revistas da lista SPELL que estejam no Q1 do SPELL e no SciELO Brasil (equivalentes ao conceito B). O sistema adota sempre a leitura mais benéfica: é apta a revista que atende essa regra <i>ou</i> que tenha B ou MB pela ficha da CAPES em qualquer base. No Q1 do SPELL, empates e arredondamento contam a favor da revista (as primeiras ⌈n/4⌉ posições).</p>
+    <p class="why">A ficha não detalha os casos-limite; esta é a leitura adotada. Confira sempre a aderência à área de concentração e à linha de pesquisa do programa.</p>
+  </div>
+</div></section>
+
+<dialog id="dlg">
+  <form method="dialog" id="impForm">
+    <h2 id="dlgT">Importar</h2>
+    <p class="msg" id="dlgHelp"></p>
+    <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls">
+    <textarea id="paste" rows="4" placeholder="…ou cole aqui a tabela copiada do site" style="margin-top:8px"></textarea>
+    <div class="map" id="map"></div>
+    <label id="areaWrap" hidden style="font-size:14px"><input type="checkbox" id="areaOnly" checked> Revistas novas só das áreas Business, Economics, Decision Sciences e Social Sciences</label>
+    <p class="msg" id="dlgMsg"></p>
+    <div class="row"><button class="btn g" value="cancel" formnovalidate>Fechar</button><button class="btn g" type="button" id="clr">Remover dados desta base</button><button class="btn" type="button" id="apply" disabled>Aplicar</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const L={4:'MB',3:'B',2:'R',1:'F',0:'Sem estrato'},COL={4:'var(--mb)',3:'var(--b)',2:'var(--r)',1:'var(--f)',0:'var(--n)'};
+const SRC={
+ sjr:{n:'SJR (Scopus)',emb:'SJR 2025, arquivo do SCImago',url:'https://www.scimagojr.com/journalrank.php',help:'No SCImago, clique em “Download data” e importe o CSV. Colunas usadas: Title, Issn, SJR Best Quartile, Country.',f:['título','issn','quartil','país','áreas']},
+ jcr:{n:'JCR (Web of Science)',url:'https://jcr.clarivate.com/',help:'Acesso via Portal de Periódicos CAPES. Exporte a lista de revistas (CSV/XLSX) com a coluna JIF Quartile.',f:['título','issn','eissn','quartil','país']},
+ abs:{n:'ABS (AJG 2024)',url:'https://charteredabs.org/academic-journal-guide/',help:'Exige cadastro gratuito na Chartered ABS. Importe a planilha do AJG com a coluna de nota (1, 2, 3, 4, 4*).',f:['título','issn','nota']},
+ spell:{n:'SPELL',emb:'planilha de impacto do SPELL, Impacto 5 anos sem autocitação',url:'https://www.spell.org.br/',help:'Copie a tabela de fator de impacto dos periódicos (Indicadores) e cole aqui, ou importe um CSV com título/ISSN e fator de impacto.',f:['título','issn','fator de impacto']}};
+const guess={'título':/^(journal.?)?(title|name|t[ií]tulo|peri[oó]dico)|journal$/i,'issn':/^issn$|print.?issn|^issn/i,'eissn':/e-?issn|online/i,'quartil':/quartil|quartile/i,'país':/country|pa[ií]s/i,'áreas':/^areas?$|categor/i,'nota':/ajg|rating|abs|nota/i,'fator de impacto':/fator|impact|fi\b|jci/i};
+const norm=s=>String(s||'').toUpperCase().replace(/[^0-9X]/g,'');
+const tnorm=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/^the |^revista /,'').replace(/[^a-z0-9]/g,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let dn;try{dn=new Intl.DisplayNames(['pt-BR'],{type:'region'})}catch(e){}
+const cname=c=>c?((dn&&dn.of(c))||c):'Não informado';
+const en2cc={};try{const de=new Intl.DisplayNames(['en'],{type:'region'});for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b);const n=de.of(c);if(n&&n!==c)en2cc[n.toLowerCase()]=c}Object.assign(en2cc,{'united states':'US','russian federation':'RU','south korea':'KR','iran':'IR','czech republic':'CZ','taiwan':'TW','hong kong':'HK','vietnam':'VN','turkey':'TR'})}catch(e){}
+let base=[],imp={},J=[],st={q:'',pais:'',nat:'',fonte:'',area:'',pg:'',cls:null,k:'lv',dir:-1,lim:100};
+const AREAS={adm:'Administração e Estratégia',cont:'Contabilidade',fin:'Finanças',eco:'Economia',pub:'Adm. Pública e Políticas',mkt:'Marketing',tur:'Turismo e Hospitalidade',rh:'Pessoas e Comportamento Org.',ino:'Inovação e Empreendedorismo',ops:'Operações e Pesquisa Operacional',si:'Sistemas de Informação',soc:'Ciências Sociais',out:'Outras áreas'};
+
+/* storage: IndexedDB, conveniência por navegador */
+const db={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('a27',1);q.onupgradeneeded=()=>q.result.createObjectStore('imp');q.onsuccess=()=>r(q.result);q.onerror=j}catch(e){j(e)}})},
+ async get(){try{const d=await this.open();return await new Promise(r=>{const o={};const c=d.transaction('imp').objectStore('imp').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else r(o)};c.onerror=()=>r(o)})}catch(e){return{}}},
+ async put(k,v){try{const d=await this.open();const s=d.transaction('imp','readwrite').objectStore('imp');v?s.put(v,k):s.delete(k)}catch(e){}}};
+
+function spellTiers(rows){const s=rows.filter(r=>r.v!=null&&!isNaN(r.v)).sort((a,b)=>b.v-a.v),n=s.length;s.forEach((r,i)=>{const p=(i+1)/n;r.tier=p<=.1?1:p<=.4?2:p<=.7?3:0});return rows}
+function build(){
+  const idx=new Map(),ti=new Map();
+  J=base.map(b=>({...b,i:[...b.i]}));
+  const reg=r=>{r.i.forEach(x=>idx.set(norm(x),r));ti.set(tnorm(r.t),r)};J.forEach(reg);
+  for(const k of ['sjr','jcr','abs','spell']){const d=imp[k];if(!d)continue;
+    for(const row of d.rows){let r=null;for(const x of row.i){r=idx.get(norm(x));if(r)break}
+      if(!r)r=ti.get(tnorm(row.t));
+      if(!r){if(!row.add)continue;r={t:row.t,i:row.i.map(x=>{const n=norm(x);return n.length==8?n.slice(0,4)+'-'+n.slice(4):x}),c:row.c||'',p:''};J.push(r);reg(r)}
+      if(row.c&&!r.c)r.c=row.c;
+      if(k==='spell'){r.spv=row.v;r.spt=row.tier}else r[k]=row.v}}
+  const sv=J.filter(r=>r.spv!=null).map(r=>r.spv).sort((a,b)=>b-a),sn=sv.length,qc=Math.ceil(sn/4);
+  for(const r of J){if(r.spv==null){r.spq=0;continue}const rank=1+sv.filter(v=>v>r.spv).length;r.spq=rank<=qc?1:rank<=2*qc?2:rank<=3*qc?3:4}
+  for(const r of J){const m=[];
+    const add=(lv,w)=>{if(lv>0)m.push([lv,w])};
+    add({'A*':4,A:4,B:3,C:2}[r.a]||0,'ABDC '+r.a);
+    if(r.abs!=null){const n=parseFloat(r.abs);add(n>=2?4:n>=1?3:0,'ABS '+r.abs)}
+    if(r.jcr)add(5-+r.jcr.slice(1),'JCR '+r.jcr);
+    if(r.sjr)add(5-+r.sjr.slice(1),'SJR '+r.sjr);
+    if(r.spt){let lv=r.spt===1?(r.s?3:2):r.spt===2?2:1;if(r.s&&r.spt!==1)lv=Math.min(3,lv+1);add(lv,'SPELL '+['','10% sup.','30% seg.','30% seg.'][r.spt]+(r.s?' + SciELO':''))}
+    m.sort((a,b)=>b[0]-a[0]);r.lv=m.length?m[0][0]:0;r.why=m.filter(x=>x[0]===r.lv).map(x=>x[1]).join(', ');
+    r.pais=cname(r.c);if(!r.ar)r.ar=['out'];
+    const viaSp=r.spq===1&&!!r.s;r.pg=(r.lv>=3||viaSp)?1:0;r.pgw=r.lv>=3?'CAPES '+L[r.lv]:viaSp?'SPELL Q1 + SciELO':''}
+  const as={};J.forEach(r=>r.ar.forEach(a=>as[a]=(as[a]||0)+1));const asel=document.getElementById('area');
+  asel.innerHTML='<option value="">Todas as áreas</option>'+Object.keys(AREAS).filter(a=>as[a]).map(a=>`<option value="${a}">${esc(AREAS[a])} (${as[a].toLocaleString('pt-BR')})</option>`).join('');asel.value=st.area;
+  const cs={};J.forEach(r=>{cs[r.c||'']=(cs[r.c||'']||0)+1});
+  const sel=document.getElementById('pais'),cur=st.pais;
+  sel.innerHTML='<option value="">Todos os países ('+J.length+')</option>'+Object.keys(cs).sort((a,b)=>cname(a).localeCompare(cname(b),'pt')).map(c=>`<option value="${esc(c||'_')}">${esc(cname(c))} (${cs[c]})</option>`).join('');
+  sel.value=cur;renderSrc();render()}
+
+function filtered(){const q=tnorm(st.q),qi=norm(st.q);
+  return J.filter(r=>{
+    if(st.nat==='BR'&&r.c!=='BR')return false;if(st.nat==='X'&&(r.c==='BR'||!r.c))return false;
+    if(st.pais&&(r.c||'_')!==st.pais)return false;
+    if(st.area&&!r.ar.includes(st.area))return false;
+    if(st.pg!==''&&r.pg!==+st.pg)return false;
+    if(st.fonte){const f=st.fonte;if(f==='abdc'&&!r.a||f==='scielo'&&!r.s||f==='spell'&&r.spv==null||['abs','jcr','sjr'].includes(f)&&r[f]==null)return false}
+    if(q&&!(tnorm(r.t).includes(q)||tnorm(r.p).includes(q)||(qi.length>=4&&/\d/.test(st.q)&&r.i.some(x=>norm(x).includes(qi)))))return false;
+    return true})}
+function render(){
+  const all=filtered(),cnt={4:0,3:0,2:0,1:0,0:0};all.forEach(r=>cnt[r.lv]++);
+  document.getElementById('bar').innerHTML=[4,3,2,1,0].map(l=>`<button class="seg${l?'':' n'}${st.cls!=null&&st.cls!==l?' off':''}" data-l="${l}" style="background:${COL[l]};flex-grow:${cnt[l]||0.0001}" aria-pressed="${st.cls===l}" title="${L[l]}: ${cnt[l]}"><span>${L[l]}${l?' · '+[0,1,2,4,8][l]+' pts':''}</span><b>${cnt[l].toLocaleString('pt-BR')}</b></button>`).join('');
+  document.getElementById('legend').textContent=st.cls==null?'Clique numa faixa para filtrar pela classificação.':'Filtrando por '+L[st.cls]+'. Clique de novo para limpar.';
+  let rows=st.cls==null?all:all.filter(r=>r.lv===st.cls);const k=st.k,d=st.dir;
+  const val=r=>k==='pg'?r.pg*10+r.lv:k==='sp'?(r.spv??-1):k==='abs'?(parseFloat(r.abs)||-1):k==='jcr'||k==='sjr'?(r[k]?5-+r[k].slice(1):-1):k==='a'?({'A*':4,A:3,B:2,C:1}[r.a]||0):r[k]??'';
+  rows=rows.slice().sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'pt'))*d||a.t.localeCompare(b.t,'pt')});
+  document.getElementById('count').textContent=rows.length.toLocaleString('pt-BR')+' periódicos · '+rows.filter(r=>r.pg).length.toLocaleString('pt-BR')+' aptos PPGA';
+  document.getElementById('rows').innerHTML=rows.slice(0,st.lim).map(r=>`<tr><td class="t" data-l="">${esc(r.t)}<small>${esc(r.i.join(' · '))}${r.p?' · '+esc(r.p):''}</small><span class="ar">${esc(r.ar.map(a=>AREAS[a]).join(' · '))}</span></td><td data-l="País">${esc(r.pais)}</td><td data-l="Classificação"><span class="cls${r.lv?'':' n'}" style="background:${COL[r.lv]}">${L[r.lv]==='Sem estrato'?'—':L[r.lv]}</span>${r.why?`<div class="why">${esc(r.why)}</div>`:''}</td><td data-l="PPGA"><span class="ppga${r.pg?' ok':''}">${r.pg?'Apta':'Não apta'}</span>${r.pgw?`<div class="why">${esc(r.pgw)}</div>`:''}</td><td data-l="ABDC">${esc(r.a||'—')}</td><td data-l="SJR">${esc(r.sjr||'—')}</td><td data-l="SPELL" class="num">${r.spv!=null?esc(r.spv.toLocaleString('pt-BR',{maximumFractionDigits:3}))+`<div class="why">Q${r.spq} · ${['fora dos estratos','10% sup.','30% seg.','30% seg.'][r.spt||0]}</div>`:'—'}</td><td data-l="SciELO">${r.s?'Sim':'—'}</td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px 8px;color:var(--mut)">Nenhum periódico com esses filtros.</td></tr>';
+  document.querySelectorAll('th[data-k]').forEach(th=>{const t=th.dataset.n||(th.dataset.n=th.textContent);th.textContent=t+(th.dataset.k===k?(d>0?' ↑':' ↓'):'')});
+  const m=document.getElementById('more');m.hidden=rows.length<=st.lim;m.textContent='Mostrar mais ('+(rows.length-st.lim).toLocaleString('pt-BR')+' restantes)'}
+
+function renderSrc(){const n=k=>J.filter(r=>k==='spell'?r.spv!=null:r[k]!=null).length;
+  const fixed=[['ABDC Journal Quality List 2025','Lista 2025 v3, atualizada em set/2026. '+J.filter(r=>r.a).length+' revistas.','https://abdc.edu.au/abdc-journal-quality-list/'],['SciELO Brasil','Coleção atual, coletada em 30/11/2026. '+J.filter(r=>r.s).length+' revistas.','https://www.scielo.br/journals/alpha?status=current'],['País (OpenAlex)','Nacionalidade via OpenAlex pelo ISSN; SciELO Brasil = Brasil; SJR informa o país quando importado.','https://openalex.org/']];
+  document.getElementById('srcs').innerHTML=fixed.map(f=>`<div class="src"><h3>${f[0]}</h3><span class="st ok">Carregada</span><span>${f[1]}</span><a href="${f[2]}">Fonte oficial</a></div>`).join('')+
+  Object.entries(SRC).map(([k,s])=>`<div class="src"><h3>${s.n}</h3>${imp[k]?`<span class="st ok">Importada em ${esc(imp[k].when)} · ${n(k)} revistas</span>`:s.emb?`<span class="st ok">Carregada: ${esc(s.emb)} · ${n(k)} revistas</span>`:'<span class="st no">Não importada: baixe manualmente</span>'}<span>${esc(s.help)}</span><a href="${s.url}">Abrir ${esc(s.n.split(' ')[0])}</a><button class="btn" data-imp="${k}">${imp[k]||s.emb?'Atualizar':'Importar'}</button></div>`).join('')}
+
+/* import */
+const dlg=document.getElementById('dlg');let cur=null,tab=null;
+function openImp(k){cur=k;tab=null;const s=SRC[k];document.getElementById('dlgT').textContent='Importar '+s.n;document.getElementById('dlgHelp').textContent=s.help;
+  ['file','paste'].forEach(i=>document.getElementById(i).value='');document.getElementById('map').innerHTML='';document.getElementById('dlgMsg').textContent='';
+  document.getElementById('apply').disabled=true;document.getElementById('areaWrap').hidden=k!=='sjr';document.getElementById('clr').hidden=!imp[k];
+  try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+function loadTable(rows){rows=rows.filter(r=>r.some(c=>String(c??'').trim()));let h=0;for(let i=0;i<Math.min(15,rows.length);i++){if(rows[i].filter(c=>String(c??'').trim()).length>=2){h=i;break}}
+  const head=rows[h].map(c=>String(c??'').trim());tab={head,rows:rows.slice(h+1)};const used=new Set();
+  document.getElementById('map').innerHTML=SRC[cur].f.map(f=>{let g=head.findIndex((c,i)=>!used.has(i)&&guess[f].test(c));if(g>=0)used.add(g);return `<label class="f">Coluna “${f}”<select data-f="${f}"><option value="-1">(nenhuma)</option>${head.map((c,i)=>`<option value="${i}"${i===g?' selected':''}>${esc(c||'Coluna '+(i+1))}</option>`).join('')}</select></label>`}).join('');
+  document.getElementById('dlgMsg').textContent=tab.rows.length+' linhas lidas. Confira as colunas e clique em Aplicar.';document.getElementById('apply').disabled=false}
+function parseText(t){const p=Papa.parse(t.trim(),{skipEmptyLines:true});loadTable(p.data)}
+document.getElementById('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  if(/\.xlsx?$/i.test(f.name)){rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:'array'});loadTable(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}))}catch(x){document.getElementById('dlgMsg').textContent='Não consegui ler a planilha.'}};rd.readAsArrayBuffer(f)}
+  else{rd.onload=()=>parseText(rd.result);rd.readAsText(f)}};
+document.getElementById('paste').oninput=e=>{if(e.target.value.trim().length>20)parseText(e.target.value)};
+document.getElementById('apply').onclick=async()=>{const c={};document.querySelectorAll('#map select').forEach(s=>c[s.dataset.f]=+s.value);
+  const g=(r,f)=>c[f]>=0?String(r[c[f]]??'').trim():'';const areaOnly=document.getElementById('areaOnly').checked;
+  const AR=/business|economics|decision|social sciences/i;let out=[];
+  for(const r of tab.rows){const t=g(r,'título');const i=(g(r,'issn')+','+g(r,'eissn')).split(/[,;\s]+/).map(norm).filter(x=>x.length===8);
+    let v=cur==='spell'?g(r,'fator de impacto'):cur==='abs'?g(r,'nota'):g(r,'quartil');
+    if(cur==='spell'){v=parseFloat(v.replace(/\./g,'').replace(',','.'));if(isNaN(v))continue}
+    else if(cur==='abs'){v=v.replace(/\s/g,'');if(!/^[1-4]\*?$/.test(v))continue}
+    else{v=(v.match(/Q[1-4]/i)||[''])[0].toUpperCase();if(!v)continue}
+    if(!t&&!i.length)continue;
+    const cc=en2cc[g(r,'país').toLowerCase()]||(/^[A-Z]{2}$/.test(g(r,'país'))?g(r,'país'):'');
+    out.push({t,i,v,c:cc,add:cur!=='sjr'||!areaOnly||AR.test(g(r,'áreas'))})}
+  if(cur==='spell'){spellTiers(out);out.forEach(r=>{if(!r.c)r.c='BR'})}
+  if(cur==='jcr'||cur==='sjr'){const b={};for(const r of out){const key=r.i[0]||tnorm(r.t);if(!b[key]||r.v<b[key].v)b[key]=r}out=Object.values(b)}
+  if(!out.length){document.getElementById('dlgMsg').textContent='Nenhuma linha válida. Verifique a coluna de '+(cur==='spell'?'fator de impacto':cur==='abs'?'nota':'quartil')+'.';return}
+  imp[cur]={when:new Date().toLocaleDateString('pt-BR'),rows:out};await db.put(cur,imp[cur]);dlg.close();build()};
+document.getElementById('clr').onclick=async()=>{delete imp[cur];await db.put(cur,null);dlg.close();build()};
+
+/* events */
+let tq;document.getElementById('q').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{st.q=e.target.value;st.lim=100;render()},150)};
+document.getElementById('pais').onchange=e=>{st.pais=e.target.value;st.lim=100;render()};
+document.getElementById('fonte').onchange=e=>{st.fonte=e.target.value;st.lim=100;render()};
+document.getElementById('area').onchange=e=>{st.area=e.target.value;st.lim=100;render()};
+document.getElementById('ppgaSel').onchange=e=>{st.pg=e.target.value;st.lim=100;render()};
+document.getElementById('natChips').onclick=e=>{const b=e.target.closest('[data-nat]');if(!b)return;st.nat=b.dataset.nat;st.lim=100;document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+document.getElementById('bar').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const l=+b.dataset.l;st.cls=st.cls===l?null:l;st.lim=100;render()};
+document.querySelector('thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;st.dir=st.k===k?-st.dir:(k==='t'||k==='pais'?1:-1);st.k=k;render()};
+document.getElementById('more').onclick=()=>{st.lim+=200;render()};
+document.getElementById('srcs').onclick=e=>{const b=e.target.closest('[data-imp]');if(b)openImp(b.dataset.imp)};
+
+(async()=>{try{base=await (await fetch('journals.json')).json()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="8">Não foi possível carregar a base de periódicos.</td></tr>';return}
+  imp=await db.get();build()})();
+}
+</script>
+
+</body>
+</html>
