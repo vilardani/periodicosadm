@@ -58,6 +58,8 @@ div.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px
 .chips .btn{min-height:38px;padding:7px 16px}
 .optout{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer;align-self:end;padding:9px 0}
 .optout input{width:18px;height:18px;accent-color:var(--pr)}
+.morebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:16px;font-size:14px;color:var(--mut)}
+.morebar #shown{width:100%;text-align:center}
 .ar{display:block;font-size:13px;color:var(--pr);font-weight:400}
 label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
 input[type=search],select,textarea{font:16px Literata,Georgia,serif;padding:9px 11px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
@@ -137,12 +139,12 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
     <thead><tr><th data-k="t">Periódico</th><th data-k="pais">País</th><th data-k="lv">CAPES</th><th data-k="pg">PPGA</th><th data-k="a">ABDC</th><th data-k="abs">ABS</th><th data-k="jcr">JCR</th><th data-k="sjr">SJR</th><th data-k="sp">SPELL</th><th>SciELO</th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
-  <button class="btn g more" id="more" hidden>Mostrar mais</button>
+  <div class="morebar" id="morebar" hidden><span id="shown"></span><button class="btn g" id="more" type="button">Mostrar mais 200</button><button class="btn g" id="all" type="button">Mostrar todos</button></div>
 </div></section>
 
 <section class="band" style="background:var(--soft);border-top:1px solid var(--rule)"><div class="wrap">
   <h2>Bases de dados</h2>
-  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Para atualizar alguma, baixe a planilha nova no site da base e importe aqui (CSV, XLSX ou texto colado); a importação fica guardada neste navegador e substitui a versão embutida. Por padrão, só aparecem revistas de Administração e áreas correlatas (Estratégia, Contabilidade, Finanças, Economia, Administração Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação). Para ver as demais, marque “Incluir revistas de outras áreas” e clique em Seguir.</p>
+  <p class="lede" style="margin-bottom:16px">Todas as bases já vêm carregadas: ABDC 2025, ABS AJG 2024, SJR 2025, JCR 2025, SPELL e SciELO Brasil. Por padrão, só aparecem revistas de Administração e áreas correlatas (Estratégia, Contabilidade, Finanças, Economia, Administração Pública, Marketing, Turismo, Pessoas, Inovação, Operações e Sistemas de Informação). Para ver as demais, marque “Incluir revistas de outras áreas” e clique em Seguir.</p>
   <div class="srcs" id="srcs"></div>
 </div></section>
 
@@ -277,12 +279,13 @@ function render(){
   document.getElementById('count').textContent=rows.length.toLocaleString('pt-BR')+' periódicos · '+rows.filter(r=>r.pg).length.toLocaleString('pt-BR')+' aptos PPGA';
   document.getElementById('rows').innerHTML=rows.slice(0,st.lim).map(r=>`<tr><td class="t" data-l="">${esc(r.t)}<small>${esc(r.i.join(' · '))}${r.p?' · '+esc(r.p):''}</small><span class="ar">${esc(r.ar.map(a=>AREAS[a]).join(' · '))}</span></td><td data-l="País">${esc(r.pais)}</td><td data-l="Classificação"><span class="cls${r.lv?'':' n'}" style="background:${COL[r.lv]}">${L[r.lv]==='Sem estrato'?'—':L[r.lv]}</span>${r.why?`<div class="why">${esc(r.why)}</div>`:''}</td><td data-l="PPGA"><span class="ppga${r.pg?' ok':''}">${r.pg?'Apta':'Não apta'}</span>${r.pgw?`<div class="why">${esc(r.pgw)}</div>`:''}</td><td data-l="ABDC">${esc(r.a||'—')}</td><td data-l="ABS">${esc(r.abs??'—')}</td><td data-l="JCR">${esc(r.jcr||'—')}</td><td data-l="SJR">${esc(r.sjr||'—')}</td><td data-l="SPELL" class="num">${r.spv!=null?esc(r.spv.toLocaleString('pt-BR',{maximumFractionDigits:3}))+`<div class="why">Q${r.spq} · ${['fora dos estratos','10% sup.','30% seg.','30% seg.'][r.spt||0]}</div>`:'—'}</td><td data-l="SciELO">${r.s?'Sim':'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px 8px;color:var(--mut)">Nenhum periódico com esses filtros.</td></tr>';
   document.querySelectorAll('th[data-k]').forEach(th=>{const t=th.dataset.n||(th.dataset.n=th.textContent);th.textContent=t+(th.dataset.k===k?(d>0?' ↑':' ↓'):'')});
-  const m=document.getElementById('more');m.hidden=rows.length<=st.lim;m.textContent='Mostrar mais ('+(rows.length-st.lim).toLocaleString('pt-BR')+' restantes)'}
+  const mb=document.getElementById('morebar');mb.hidden=rows.length<=st.lim;document.getElementById('shown').textContent='Exibindo '+Math.min(st.lim,rows.length).toLocaleString('pt-BR')+' de '+rows.length.toLocaleString('pt-BR')+' periódicos';
+  document.getElementById('all').textContent='Mostrar todos ('+rows.length.toLocaleString('pt-BR')+')'}
 
 function renderSrc(){const n=k=>J.filter(r=>k==='spell'?r.spv!=null:r[k]!=null).length;
   const fixed=[['ABDC Journal Quality List 2025','Lista 2025 v3, atualizada em set/2026. '+J.filter(r=>r.a).length+' revistas.','https://abdc.edu.au/abdc-journal-quality-list/'],['SciELO Brasil','Coleção atual, coletada em 30/11/2026. '+J.filter(r=>r.s).length+' revistas.','https://www.scielo.br/journals/alpha?status=current'],['País (OpenAlex)','Nacionalidade via OpenAlex pelo ISSN; SciELO Brasil = Brasil; SJR informa o país quando importado.','https://openalex.org/']];
   document.getElementById('srcs').innerHTML=fixed.map(f=>`<div class="src"><h3>${f[0]}</h3><span class="st ok">Carregada</span><span>${f[1]}</span><a href="${f[2]}">Fonte oficial</a></div>`).join('')+
-  Object.entries(SRC).map(([k,s])=>`<div class="src"><h3>${s.n}</h3>${imp[k]?`<span class="st ok">Importada em ${esc(imp[k].when)} · ${n(k)} revistas</span>`:s.emb?`<span class="st ok">Carregada: ${esc(s.emb)} · ${n(k)} revistas</span>`:'<span class="st no">Não importada: baixe manualmente</span>'}<span>${esc(s.help)}</span><a href="${s.url}">Abrir ${esc(s.n.split(' ')[0])}</a><button class="btn" data-imp="${k}">${imp[k]||s.emb?'Atualizar':'Importar'}</button></div>`).join('')}
+  Object.entries(SRC).map(([k,s])=>`<div class="src"><h3>${s.n}</h3><span class="st ok">Carregada: ${esc(s.emb||'')} · ${n(k)} revistas</span><a href="${s.url}">Fonte oficial</a></div>`).join('')}
 
 /* import */
 const dlg=document.getElementById('dlg');let cur=null,tab=null;
@@ -337,11 +340,13 @@ document.getElementById('ppgaSel').onchange=e=>{pend.pg=e.target.value;mark()};
 document.getElementById('natChips').onclick=e=>{const b=e.target.closest('[data-nat]');if(!b)return;pend.nat=b.dataset.nat;document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x===b));mark()};
 document.getElementById('bar').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const l=+b.dataset.l;pend.cls=pend.cls.includes(l)?pend.cls.filter(x=>x!==l):[...pend.cls,l];mark()};
 document.querySelector('thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;st.dir=st.k===k?-st.dir:(k==='t'||k==='pais'?1:-1);st.k=k;render()};
-document.getElementById('more').onclick=()=>{st.lim+=200;render()};
+function more(n){const first=st.lim;st.lim=n;render();const tr=document.querySelectorAll('#rows tr')[first];if(tr){tr.scrollIntoView({behavior:'smooth',block:'start'});tr.style.transition='background 1.5s';tr.style.background='var(--soft)';setTimeout(()=>tr.style.background='',1500)}}
+document.getElementById('more').onclick=()=>more(st.lim+200);
+document.getElementById('all').onclick=()=>more(1e6);
 document.getElementById('srcs').onclick=e=>{const b=e.target.closest('[data-imp]');if(b)openImp(b.dataset.imp)};
 
 (async()=>{try{base=await carregarBase()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="10">Não foi possível carregar a base de periódicos.</td></tr>';return}
-  imp=await db.get();build()})();
+  imp={};build()})();
 }
 </script>
 
