@@ -49,6 +49,7 @@ div.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px
 .cklist{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto}
 .ck{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:4px;font-size:15px;color:var(--ink);cursor:pointer}
 .ck:hover{background:var(--soft)}.ck input{width:18px;height:18px;accent-color:var(--pr)}
+.ckall{border-bottom:1px solid var(--rule);border-radius:0;margin-bottom:4px;padding-bottom:9px}
 .ck small{margin-left:auto;color:var(--mut);font-size:13px}
 .ddb{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;border-top:1px solid var(--rule);padding-top:10px}
 .seg.sel{box-shadow:inset 0 0 0 3px var(--ink)}
@@ -132,7 +133,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   <div class="filters">
     <label class="f wide" for="q">Buscar título, ISSN ou editora<input type="search" id="q" placeholder="Ex.: Revista de Administração, 0034-7590"></label>
     <label class="f" for="ppgaSel">Indicador PPGA Afya Unigranrio<select id="ppgaSel"><option value="">Todas as revistas</option><option value="1">Aptas pelo PPGA</option><option value="0">Não aptas pelo PPGA</option></select></label>
-    <div class="f" id="areaBox"><span id="areaLbl">Área do periódico</span><details id="areaDd"><summary id="areaSum" aria-labelledby="areaLbl">Todas as áreas</summary><div class="dd"><div id="areaList" class="cklist"></div><div class="ddb"><button type="button" class="btn g" id="areaClr">Limpar</button><button type="button" class="btn" id="areaOk">OK</button></div></div></details></div>
+    <div class="f" id="areaBox"><span id="areaLbl">Área do periódico</span><details id="areaDd"><summary id="areaSum" aria-labelledby="areaLbl">Todas as áreas</summary><div class="dd"><div id="areaList" class="cklist"></div><div class="ddb"><button type="button" class="btn g" id="areaClr">Todas</button><button type="button" class="btn" id="areaOk">OK</button></div></div></details></div>
     <label class="f" for="pais">Nacionalidade da revista<select id="pais"></select></label>
     <label class="f" for="acc">Acesso aberto<select id="acc"><option value="">Todas as revistas</option><option value="oa">Só acesso aberto</option><option value="free">Acesso aberto sem taxa (APC US$ 0)</option><option value="doaj">Indexadas no DOAJ</option></select></label>
     <label class="f" for="fonte">Presente na base<select id="fonte">
@@ -277,7 +278,9 @@ function build(){
   sel.value=cur;renderSrc();render()}
 let CSX={};
 function areaList(){const as={};J.forEach(r=>r.ar.forEach(a=>as[a]=(as[a]||0)+1));
-  document.getElementById('areaList').innerHTML=Object.keys(AREAS).filter(a=>as[a]).map(a=>`<label class="ck"><input type="checkbox" value="${a}"${pend.areas.includes(a)?' checked':''}>${esc(AREAS[a])}<small>${as[a].toLocaleString('pt-BR')}</small></label>`).join('');areaSum()}
+  document.getElementById('areaList').innerHTML='<label class="ck ckall"><input type="checkbox" id="areaAll"><b>Marcar todas</b></label>'+Object.keys(AREAS).filter(a=>as[a]).map(a=>`<label class="ck"><input type="checkbox" class="aopt" value="${a}">${esc(AREAS[a])}<small>${as[a].toLocaleString('pt-BR')}</small></label>`).join('');areaSync();areaSum()}
+function areaSync(){document.querySelectorAll('#areaList .aopt').forEach(x=>x.checked=!pend.areas.length||pend.areas.includes(x.value));areaAllState()}
+function areaAllState(){const o=[...document.querySelectorAll('#areaList .aopt')],n=o.filter(x=>x.checked).length,a=document.getElementById('areaAll');if(!a)return;a.checked=n===o.length;a.indeterminate=n>0&&n<o.length}
 
 let LAST=[];
 const est=p=>'A'+(8-Math.min(7,Math.floor(p/12.5)));
@@ -357,7 +360,7 @@ function mark(){const d=dirty();document.getElementById('go').classList.toggle('
 function apply(){FK.forEach(k=>st[k]=cp(pend[k]));st.lim=100;areaSum();render();mark()}
 document.getElementById('go').onclick=apply;
 document.getElementById('clrAll').onclick=()=>{pend={q:'',pais:'',nat:'',fonte:'',areas:[],pg:'',cls:[],outras:false,acc:''};areaList();['q','pais','fonte','ppgaSel','acc'].forEach(i=>document.getElementById(i).value='');
-  document.querySelectorAll('#areaList input').forEach(x=>x.checked=false);document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.nat===''));apply()};
+  document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.nat===''));apply()};
 document.getElementById('q').oninput=e=>{pend.q=e.target.value;mark()};
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};
 document.getElementById('acc').onchange=e=>{pend.acc=e.target.value;mark()};
@@ -366,10 +369,11 @@ document.getElementById('csv').onclick=()=>{const q=v=>{v=String(v??'');return /
 document.getElementById('xls').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(exportRows());const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Periódicos');XLSX.writeFile(wb,fname('xlsx'),{compression:true})}catch(e){document.getElementById('csv').click()}};
 document.getElementById('pais').onchange=e=>{pend.pais=e.target.value;mark()};
 document.getElementById('fonte').onchange=e=>{pend.fonte=e.target.value;mark()};
-function areaSum(){const n=pend.areas.length;document.getElementById('areaSum').textContent=!n?'Todas as áreas':n===1?AREAS[pend.areas[0]]:n+' áreas selecionadas'}
-document.getElementById('areaOk').onclick=()=>{pend.areas=[...document.querySelectorAll('#areaList input:checked')].map(x=>x.value);areaSum();document.getElementById('areaDd').open=false;mark()};
-document.getElementById('areaClr').onclick=()=>{document.querySelectorAll('#areaList input').forEach(x=>x.checked=false);pend.areas=[];areaSum();document.getElementById('areaDd').open=false;mark()};
-document.addEventListener('click',e=>{const d=document.getElementById('areaDd');if(d.open&&!d.contains(e.target)){d.open=false;document.querySelectorAll('#areaList input').forEach(x=>x.checked=pend.areas.includes(x.value))}});
+function areaSum(){const n=pend.areas.length;document.getElementById('areaSum').textContent=!n?'Todas as áreas':pend.areas[0]==='__none__'?'Nenhuma área':n===1?AREAS[pend.areas[0]]:n+' áreas selecionadas'}
+document.getElementById('areaList').addEventListener('change',e=>{if(e.target.id==='areaAll')document.querySelectorAll('#areaList .aopt').forEach(x=>x.checked=e.target.checked);areaAllState()});
+document.getElementById('areaOk').onclick=()=>{const o=[...document.querySelectorAll('#areaList .aopt')],sel=o.filter(x=>x.checked).map(x=>x.value);pend.areas=sel.length===o.length?[]:sel.length?sel:['__none__'];areaSum();document.getElementById('areaDd').open=false;mark()};
+document.getElementById('areaClr').onclick=()=>{pend.areas=[];areaSync();areaSum();document.getElementById('areaDd').open=false;mark()};
+document.addEventListener('click',e=>{const d=document.getElementById('areaDd');if(d.open&&!d.contains(e.target)){d.open=false;areaSync()}});
 document.getElementById('ppgaSel').onchange=e=>{pend.pg=e.target.value;mark()};
 document.getElementById('natChips').onclick=e=>{const b=e.target.closest('[data-nat]');if(!b)return;pend.nat=b.dataset.nat;document.querySelectorAll('[data-nat]').forEach(x=>x.setAttribute('aria-pressed',x===b));mark()};
 document.getElementById('bar').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const l=+b.dataset.l;pend.cls=pend.cls.includes(l)?pend.cls.filter(x=>x!==l):[...pend.cls,l];mark()};
