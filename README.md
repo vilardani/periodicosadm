@@ -14,7 +14,6 @@ Sistema web estático para consultar a classificação de periódicos (MB, B, R,
 - Link para o site oficial de cada revista (OpenAlex/SciELO) e links de consulta ao SJR (SCImago) e ao Portal ISSN.
 - Acesso aberto, indexação no DOAJ e taxa de publicação (APC, em US$) quando informada pelo OpenAlex.
 - Exportação da lista filtrada para Excel ou CSV.
-- Coluna informativa "Proc. 1": estrato A1–A8 do Procedimento 1 das Diretrizes comuns da CAPES, pelo percentil do JIF (JCR 2025).
 - Filtros: nacionalidade, área do periódico, acesso aberto, base de origem, conceito CAPES e aptidão PPGA.
 - Texto literal das regras da ficha que baseiam os conceitos.
 
